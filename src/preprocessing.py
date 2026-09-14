@@ -1,19 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-preprocessing.py
------------------
-پیش‌پردازش متون فارسی: نرمال‌سازی حروف، حذف علائم نگارشی و ایست‌واژه‌ها،
-و توکنایز کردن جملات.
-
-این ماژول از هیچ کتابخانه‌ی خارجی سنگین (مانند hazm) استفاده نمی‌کند تا
-اجرای پروژه بدون وابستگی اضافه و در هر محیطی امکان‌پذیر باشد. در صورت
-نیاز به دقت بیشتر می‌توانید easily از کتابخانه‌ی hazm استفاده کنید.
-"""
-
 import re
 from typing import List
 
-# --- ایست‌واژه‌های (stopwords) پرکاربرد زبان فارسی ---
 PERSIAN_STOPWORDS = {
     "و", "در", "به", "از", "که", "این", "را", "با", "است", "برای",
     "آن", "یک", "خود", "تا", "کرد", "بر", "هم", "نیز", "می", "شود",
@@ -22,7 +9,6 @@ PERSIAN_STOPWORDS = {
     "ما", "شما", "آنها", "همه", "هر", "چه", "چرا", "کجا", "کی",
 }
 
-# نویسه‌های عربی که باید به معادل فارسی تبدیل شوند
 _ARABIC_TO_PERSIAN = {
     "ي": "ی",
     "ك": "ک",
@@ -43,7 +29,6 @@ _MULTI_SPACE_RE = re.compile(r"\s+")
 
 
 def normalize_text(text: str) -> str:
-    """نرمال‌سازی متن فارسی: یکسان‌سازی حروف عربی/فارسی، حذف اعراب و علائم نگارشی."""
     if not isinstance(text, str):
         return ""
     text = text.strip()
@@ -56,7 +41,7 @@ def normalize_text(text: str) -> str:
 
 
 def tokenize(text: str, remove_stopwords: bool = True) -> List[str]:
-    """جمله را به لیست کلمات (توکن) تبدیل می‌کند."""
+
     normalized = normalize_text(text)
     tokens = normalized.split(" ")
     tokens = [t for t in tokens if t]
@@ -66,7 +51,7 @@ def tokenize(text: str, remove_stopwords: bool = True) -> List[str]:
 
 
 def preprocess_corpus(sentences: List[str], remove_stopwords: bool = True) -> List[List[str]]:
-    """یک لیست از جملات خام را به لیستی از لیست‌توکن‌ها تبدیل می‌کند."""
+
     return [tokenize(s, remove_stopwords=remove_stopwords) for s in sentences]
 
 

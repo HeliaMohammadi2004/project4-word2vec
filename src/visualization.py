@@ -1,16 +1,7 @@
-# -*- coding: utf-8 -*-
-"""
-visualization.py
-------------------
-توابع کمکی برای رسم نمودار مقادیر منفرد، heatmap شباهت کسینوسی و
-پراکنش دوبعدی جملات پس از کاهش بعد با SVD.
-"""
-
 import os
 from typing import List, Optional
-
 import matplotlib
-matplotlib.use("Agg")  # اجرای بدون نیاز به نمایشگر گرافیکی
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 

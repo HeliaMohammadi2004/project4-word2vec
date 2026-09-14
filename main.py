@@ -1,24 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-main.py
---------
-اجرای کامل پروژه‌ی چهارم جبر خطی:
-
-    دیتاست متون فارسی
-        -> ساخت ماتریس با 3 روش: TF-IDF ، Word2Vec ، PPMI (امبدینگ دلخواه)
-        -> (الف) کاهش بعد هر ماتریس با SVD
-        -> (ب) محاسبه‌ی شباهت معنایی بین جملات و مقایسه‌ی روش‌ها
-
-خروجی‌ها (ماتریس‌ها، نمودارها و گزارش نهایی) در پوشه‌ی output/ ذخیره می‌شوند.
-
-اجرا:
-    python main.py
-"""
-
 import os
 import sys
 import json
-
 import numpy as np
 import pandas as pd
 
@@ -49,7 +31,7 @@ def load_dataset(path: str) -> pd.DataFrame:
     df = pd.read_csv(path, encoding="utf-8")
     required_cols = {"id", "label", "sentence"}
     if not required_cols.issubset(df.columns):
-        raise ValueError(f"دیتاست باید ستون‌های {required_cols} را داشته باشد.")
+        raise ValueError(f"dataset must contain {required_cols} cols.")
     return df
 
 
@@ -61,16 +43,9 @@ def run_method(
     output_subdir: str,
     svd_k: int = 2,
 ) -> dict:
-    """
-    برای یک ماتریس امبدینگ (TF-IDF / Word2Vec / PPMI):
-      - شباهت کسینوسی قبل از کاهش بعد را حساب می‌کند
-      - SVD را برای کاهش بعد اعمال می‌کند (بخش الف)
-      - شباهت کسینوسی بعد از کاهش بعد را دوباره حساب می‌کند (بخش ب)
-      - نمودارها و فایل‌های csv را ذخیره می‌کند
-    """
+
     ensure_dir(output_subdir)
 
-    # --- شباهت پیش از کاهش بعد ---
     sim_full = cosine_similarity_matrix(X)
     within_full = average_within_label_similarity(sim_full, labels)
     between_full = average_between_label_similarity(sim_full, labels)
@@ -82,7 +57,6 @@ def run_method(
     )
     pd.DataFrame(sim_full).to_csv(os.path.join(output_subdir, f"{name}_similarity_full.csv"), index=False)
 
-    # --- بخش الف: کاهش بعد با SVD ---
     best_k = choose_k_for_variance(X, variance_threshold=0.90)
     X_reduced, X_approx, svd_info = svd_reduce(X, k=max(svd_k, 2))
     _, _, svd_info_90 = svd_reduce(X, k=best_k)
@@ -101,7 +75,6 @@ def run_method(
             os.path.join(output_subdir, f"{name}_svd_2d_projection.png"),
         )
 
-    # --- بخش ب: شباهت پس از کاهش بعد (با k بهینه برای 90% واریانس) ---
     sim_reduced = cosine_similarity_matrix(X_reduced)
     within_reduced = average_within_label_similarity(sim_reduced, labels)
     between_reduced = average_between_label_similarity(sim_reduced, labels)
@@ -131,7 +104,7 @@ def run_method(
 
 
 def write_report(results: list, output_path: str) -> None:
-    """گزارش نهایی مقایسه‌ی روش‌ها را به شکل Markdown می‌نویسد."""
+
     best_method = max(results, key=lambda r: r["separation_score_full"])
 
     lines = []
@@ -229,27 +202,24 @@ def write_report(results: list, output_path: str) -> None:
 
 def main():
     print("=" * 60)
-    print("پروژه ۴ - جبر خطی: TF-IDF / Word2Vec / PPMI + SVD + Similarity")
+    print("Project 4 - Linear Algebra: TF-IDF / Word2Vec / PPMI + SVD + Similarity")
     print("=" * 60)
 
     ensure_dir(OUTPUT_DIR)
 
-    # 1) بارگذاری دیتاست
     df = load_dataset(DATA_PATH)
     sentences = df["sentence"].tolist()
     labels = df["label"].tolist()
-    print(f"[1/5] دیتاست بارگذاری شد: {len(sentences)} جمله، {df['label'].nunique()} موضوع")
+    print(f"[1/5] Dataset loaded: {len(sentences)} sentences, {df['label'].nunique()} topics")
 
-    # 2) پیش‌پردازش
     tokenized = preprocess_corpus(sentences)
-    print("[2/5] پیش‌پردازش و توکنایز کردن انجام شد")
+    print("[2/5] Preprocessing and tokenization completed")
 
-    # 3) ساخت ماتریس‌ها با سه روش
     X_tfidf, terms, _ = build_tfidf_matrix(tokenized)
     X_w2v, w2v_dim, _ = build_word2vec_matrix(tokenized, vector_size=50, epochs=300)
     X_ppmi, vocab, _ = build_ppmi_matrix(tokenized, window=3)
     print(
-        f"[3/5] ماتریس‌ها ساخته شدند -> "
+        f"[3/5] Matrices built -> "
         f"TF-IDF: {X_tfidf.shape}, Word2Vec: {X_w2v.shape}, PPMI: {X_ppmi.shape}"
     )
 
@@ -257,7 +227,6 @@ def main():
     pd.DataFrame(X_w2v).to_csv(os.path.join(OUTPUT_DIR, "matrix_word2vec.csv"), index=False)
     pd.DataFrame(X_ppmi, columns=vocab).to_csv(os.path.join(OUTPUT_DIR, "matrix_ppmi.csv"), index=False)
 
-    # 4) اجرای SVD + شباهت برای هر روش (بخش الف و ب)
     results = []
     results.append(
         run_method("tfidf", X_tfidf, sentences, labels, os.path.join(OUTPUT_DIR, "tfidf"))
@@ -268,20 +237,19 @@ def main():
     results.append(
         run_method("ppmi", X_ppmi, sentences, labels, os.path.join(OUTPUT_DIR, "ppmi"))
     )
-    print("[4/5] SVD (بخش الف) و محاسبه‌ی شباهت (بخش ب) برای هر سه روش انجام شد")
+    print("[4/5] SVD (Part A) and similarity computation (Part B) done for all three methods")
 
-    # 5) گزارش نهایی
     with open(os.path.join(OUTPUT_DIR, "results_summary.json"), "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
 
     write_report(results, os.path.join(OUTPUT_DIR, "REPORT.md"))
-    print("[5/5] گزارش نهایی در output/REPORT.md ذخیره شد")
+    print("[5/5] Final report saved to output/REPORT.md")
 
-    print("\nخلاصه نتایج (separation score - هرچه بیشتر بهتر):")
+    print("\nSummary of results (separation score - higher is better):")
     for r in results:
         print(f"  - {r['method']:10s}: {r['separation_score_full']:.4f}")
 
-    print("\nهمه‌ی خروجی‌ها در پوشه‌ی output/ ذخیره شدند.")
+    print("\nAll outputs are saved in the output/ directory.")
 
 
 if __name__ == "__main__":
